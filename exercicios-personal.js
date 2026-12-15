@@ -12,7 +12,9 @@ import {
   addDoc,
   serverTimestamp,
   writeBatch,
-  doc
+  doc,
+  updateDoc,
+  getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 let personalAtual = null;
@@ -100,7 +102,23 @@ async function carregarExercicios() {
           : ""
       }
     `;
+const btnEditar = document.createElement("button");
 
+btnEditar.type = "button";
+btnEditar.textContent = "✏️ Editar vídeo";
+btnEditar.style.width = "100%";
+btnEditar.style.marginTop = "10px";
+btnEditar.style.background = "#2563eb";
+btnEditar.style.color = "#ffffff";
+
+btnEditar.onclick = () => {
+  editarVideoExercicio(
+    docExercicio.id,
+    exercicio.video || ""
+  );
+};
+
+item.appendChild(btnEditar);
     lista.appendChild(item);
   });
 }
@@ -210,3 +228,58 @@ window.importarExerciciosPadrao = async function () {
     botao.textContent = "💪 Importar exercícios padrão (136)";
   }
 };
+async function editarVideoExercicio(id, videoAtual) {
+
+  if (!personalAtual) return;
+
+  const novoLink = prompt(
+    "Insira o link do vídeo.\n" +
+    "Deixe vazio para remover o vídeo.",
+    videoAtual
+  );
+
+  if (novoLink === null) return;
+
+  const video = novoLink.trim();
+
+  if (video) {
+    try {
+      const url = new URL(video);
+
+      if (!["https:", "http:"].includes(url.protocol)) {
+        throw new Error("Link inválido");
+      }
+
+    } catch {
+      alert("Insira um link válido.");
+      return;
+    }
+  }
+
+  try {
+
+    const referencia = doc(db, "exercicios", id);
+    const snapshot = await getDoc(referencia);
+
+    if (
+      !snapshot.exists() ||
+      snapshot.data().personalId !== personalAtual.uid
+    ) {
+      alert("Exercício não encontrado.");
+      return;
+    }
+
+    await updateDoc(referencia, {
+      video: video,
+      atualizadoEm: serverTimestamp()
+    });
+
+    alert("Vídeo atualizado com sucesso!");
+
+    await carregarExercicios();
+
+  } catch (erro) {
+    console.error("Erro ao atualizar vídeo:", erro);
+    alert("Não foi possível atualizar o vídeo.");
+  }
+}
